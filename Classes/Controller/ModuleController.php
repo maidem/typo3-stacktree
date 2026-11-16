@@ -12,8 +12,12 @@ use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Backend\Routing\UriBuilder as BackendUriBuilder;
 use TYPO3\CMS\Backend\Template\Components\ButtonBar;
 use TYPO3\CMS\Backend\Template\ModuleTemplateFactory;
+use TYPO3\CMS\Backend\Utility\BackendUtility;
+use TYPO3\CMS\Core\Authentication\BackendUserAuthentication;
+use TYPO3\CMS\Core\Type\Bitmask\Permission;
 use TYPO3\CMS\Core\Imaging\IconFactory;
 use TYPO3\CMS\Core\Imaging\IconSize;
+use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 
 /** Backend preview: same diagram as the frontend, every tile opens its edit form. */
@@ -26,6 +30,7 @@ final class ModuleController extends ActionController
         private readonly ModuleTemplateFactory $moduleTemplateFactory,
         private readonly BackendUriBuilder $backendUriBuilder,
         private readonly IconFactory $iconFactory,
+        private readonly LanguageServiceFactory $languageServiceFactory,
         private readonly NodeRepository $nodes,
         private readonly TreeBuilder $builder,
         private readonly TreeLayout $layout,
@@ -35,6 +40,12 @@ final class ModuleController extends ActionController
     {
         // the folder selected in the page tree is the extbase storage page
         $pid = (int)($this->request->getQueryParams()['id'] ?? 0);
+        // no node titles of folders the user may not see
+        $backendUser = $this->request->getAttribute('backend.user');
+        if ($pid > 0 && (!$backendUser instanceof BackendUserAuthentication
+            || BackendUtility::readPageAccess($pid, $backendUser->getPagePermsClause(Permission::PAGE_SHOW)) === false)) {
+            $pid = 0;
+        }
         $returnUrl = (string)$this->request->getAttribute('normalizedParams')->getRequestUri();
         $view = $this->moduleTemplateFactory->create($this->request);
         $view->assign('pid', $pid);
@@ -71,6 +82,6 @@ final class ModuleController extends ActionController
 
     private function label(string $key): string
     {
-        return $GLOBALS['LANG']->sL(self::LANG . $key);
+        return $this->languageServiceFactory->createForBackendUser()->sL(self::LANG . $key);
     }
 }

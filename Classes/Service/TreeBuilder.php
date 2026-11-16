@@ -19,35 +19,38 @@ final class TreeBuilder
      */
     public function build(iterable $nodes): array
     {
-        $nodes = [...$nodes];
-        $known = [];
+        // only persisted nodes can sit in the tree
+        $byUid = [];
         foreach ($nodes as $node) {
-            $known[$node->getUid()] = true;
+            $uid = $node->getUid();
+            if ($uid !== null) {
+                $byUid[$uid] = $node;
+            }
         }
         $children = [];
-        foreach ($nodes as $node) {
+        foreach ($byUid as $uid => $node) {
             $parent = $node->getParent();
-            $children[isset($known[$parent]) && $parent !== $node->getUid() ? $parent : 0][] = $node;
+            $children[isset($byUid[$parent]) && $parent !== $uid ? $parent : 0][] = $uid;
         }
 
         $seen = [];
-        $attach = function (int $parent) use (&$attach, &$seen, $children): array {
+        $attach = function (int $parent) use (&$attach, &$seen, $children, $byUid): array {
             $branch = [];
-            foreach ($children[$parent] ?? [] as $node) {
-                if (isset($seen[$node->getUid()])) {
+            foreach ($children[$parent] ?? [] as $uid) {
+                if (isset($seen[$uid])) {
                     continue;
                 }
-                $seen[$node->getUid()] = true;
-                $branch[] = ['node' => $node, 'children' => $attach($node->getUid())];
+                $seen[$uid] = true;
+                $branch[] = ['node' => $byUid[$uid], 'children' => $attach($uid)];
             }
             return $branch;
         };
 
         $tree = $attach(0);
-        foreach ($nodes as $node) {
-            if (!isset($seen[$node->getUid()])) {
-                $seen[$node->getUid()] = true;
-                $tree[] = ['node' => $node, 'children' => $attach($node->getUid())];
+        foreach ($byUid as $uid => $node) {
+            if (!isset($seen[$uid])) {
+                $seen[$uid] = true;
+                $tree[] = ['node' => $node, 'children' => $attach($uid)];
             }
         }
         return $tree;

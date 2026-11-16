@@ -1,1 +1,7 @@
 .DS_Store
+.Build/
+vendor/
+composer.lock
+public/
+var/
+.mcp.json

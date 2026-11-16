@@ -2,6 +2,7 @@
 <xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
     <file source-language="en" target-language="de" datatype="plaintext" original="locallang_db.xlf">
         <body>
+            <trans-unit id="plugin.title"><source>Stack tree</source><target>Stack-Baum</target></trans-unit>
             <trans-unit id="node"><source>Stack node</source><target>Stack-Knoten</target></trans-unit>
             <trans-unit id="node.title"><source>Title</source><target>Titel</target></trans-unit>
             <trans-unit id="node.subtitle"><source>Subtitle</source><target>Untertitel</target></trans-unit>

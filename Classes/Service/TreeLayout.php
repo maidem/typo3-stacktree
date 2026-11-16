@@ -34,7 +34,7 @@ final class TreeLayout
     /**
      * @param list<array{node: Node, children: list<mixed>}> $tree
      * @param Closure(Node): ?string $href
-     * @return array{h: ?array, v: ?array}
+     * @return array{h: array<string, mixed>|null, v: array<string, mixed>|null}
      */
     public function both(array $tree, Closure $href): array
     {
@@ -47,21 +47,11 @@ final class TreeLayout
     /**
      * @param list<array{node: Node, children: list<mixed>}> $tree
      * @param Closure(Node): ?string $href
+     * @return array<string, mixed>
      */
     private function layout(array $tree, bool $vertical, Closure $href): array
     {
-        $items = [];
-        $walk = function (array $branch, int $depth, ?int $parent) use (&$walk, &$items): void {
-            foreach ($branch as $entry) {
-                $i = count($items);
-                $items[] = ['node' => $entry['node'], 'depth' => $depth, 'parent' => $parent, 'kids' => []];
-                if ($parent !== null) {
-                    $items[$parent]['kids'][] = $i;
-                }
-                $walk($entry['children'], $depth + 1, $i);
-            }
-        };
-        $walk($tree, 0, null);
+        $items = $this->flatten($tree);
 
         // row slot per item: file-tree order (vertical) or leaf order with parents centred (horizontal)
         $slots = [];
@@ -165,5 +155,40 @@ final class TreeLayout
             : $cursor - self::H_COL_GAP + self::PAD;
 
         return ['width' => $width, 'height' => $height, 'nodes' => array_values($nodes), 'edges' => $edges];
+    }
+
+    /**
+     * Depth-first list of the tree, each entry knows its parent and children by index.
+     *
+     * @param list<array{node: Node, children: list<mixed>}> $tree
+     * @return list<array{node: Node, depth: int, parent: int|null, kids: list<int>}>
+     */
+    private function flatten(array $tree): array
+    {
+        $flat = $this->collect($tree);
+
+        return array_map(
+            static fn(array $entry, int $i): array => $entry + [
+                'kids' => array_keys(array_filter($flat, static fn(array $other): bool => $other['parent'] === $i)),
+            ],
+            $flat,
+            array_keys($flat),
+        );
+    }
+
+    /**
+     * @param list<array{node: Node, children: list<mixed>}> $branch
+     * @param list<array{node: Node, depth: int, parent: int|null}> $items
+     * @return list<array{node: Node, depth: int, parent: int|null}>
+     */
+    private function collect(array $branch, int $depth = 0, ?int $parent = null, array $items = []): array
+    {
+        foreach ($branch as $entry) {
+            $i = count($items);
+            $items[] = ['node' => $entry['node'], 'depth' => $depth, 'parent' => $parent];
+            $items = $this->collect($entry['children'], $depth + 1, $i, $items);
+        }
+
+        return $items;
     }
 }

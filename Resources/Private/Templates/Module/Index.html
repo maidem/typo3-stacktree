@@ -3,6 +3,7 @@
 
 <f:section name="Content">
     <f:be.pageRenderer includeCssFiles="{0: 'EXT:maidem_stacktree/Resources/Public/Css/stacktree.css'}" />
+    <f:variable name="label"><f:translate key="LLL:EXT:maidem_stacktree/Resources/Private/Language/locallang_db.xlf:plugin.title" /></f:variable>
     <f:if condition="{pid} == 0">
         <f:then>
             <f:be.infobox state="-1"><f:translate key="LLL:EXT:maidem_stacktree/Resources/Private/Language/locallang_mod.xlf:select_folder" /></f:be.infobox>
@@ -12,8 +13,8 @@
                 <f:then>
                     <p class="text-body-secondary"><f:translate key="LLL:EXT:maidem_stacktree/Resources/Private/Language/locallang_mod.xlf:hint" /></p>
                     <div class="cb-stacktree is-visible">
-                        <f:render partial="Tree" arguments="{diagram: layout.h, variant: 'h', label: 'Stack'}" />
-                        <f:render partial="Tree" arguments="{diagram: layout.v, variant: 'v', label: 'Stack'}" />
+                        <f:render partial="Tree" arguments="{diagram: layout.h, variant: 'h', label: label}" />
+                        <f:render partial="Tree" arguments="{diagram: layout.v, variant: 'v', label: label}" />
                     </div>
                 </f:then>
                 <f:else>
